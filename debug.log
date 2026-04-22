@@ -9,3 +9,6 @@
 打开Filemap失败: Local\sgime_skin.v3.filemap.sogouime34975eb25e7
 [3484:8624:0422/201350.667:WARNING:t_skinfilemap.cpp(65)] SGRenderLog:CheckUpdate finish: old version:1
 [3484:8624:0422/201350.667:WARNING:t_skinfilemap.cpp(67)] SGRenderLog:CheckUpdate finish: new version:3
+[28196:4636:0422/202005.837:WARNING:t_skinfilemap.cpp(63)] SGRenderLog:CheckUpdate newMem.OpenMem Suc, szNewMem:Local\sgime_skin.v3.filemap.sogouime
+[28196:4636:0422/202005.837:WARNING:t_skinfilemap.cpp(65)] SGRenderLog:CheckUpdate finish: old version:1
+[28196:4636:0422/202005.837:WARNING:t_skinfilemap.cpp(67)] SGRenderLog:CheckUpdate finish: new version:3

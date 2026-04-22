@@ -68,6 +68,9 @@ class Card:
         if self.is_wild:
             return True
         
+        if top_card.is_wild:
+            return True
+        
         if self.color == top_card.color:
             return True
         
@@ -265,13 +268,7 @@ class UnoGame:
             self.shovel_count += 2
             
         elif card.card_type == 'skip':
-            if self.shovel_count > 0:
-                next_player = self.players[self.get_next_player()]
-                self.draw_card(next_player, self.shovel_count)
-                self.shovel_count = 0
-                self.advance_turn(2)
-                return True
-            elif self.forbid_target == self.current_player_index:
+            if self.forbid_target == self.current_player_index:
                 original_forbid_target = self.forbid_target
                 self.forbid_target = self.get_next_player(2)
                 if self.forbid_target == original_forbid_target:
@@ -303,29 +300,6 @@ class UnoGame:
             
             self.forbid_target = None
             self.show_message(f"{current_player.name}被禁止！", 90)
-            self.advance_turn(1)
-            return True
-            
-        elif self.shovel_count > 0:
-            shovel_card = None
-            skip_card = None
-            for card in current_player.hand:
-                if card.card_type == 'shovel':
-                    shovel_card = card
-                elif card.card_type == 'skip':
-                    skip_card = card
-            
-            if shovel_card or skip_card:
-                return False
-            
-            self.draw_card(current_player, self.shovel_count)
-            self.show_message(f"{current_player.name}摸了{self.shovel_count}张牌！", 90)
-            self.shovel_count = 0
-            
-            warning_text = f"{current_player.name}仅剩余一张牌了！"
-            if not current_player.has_one_card():
-                self.remove_warning(warning_text)
-            
             self.advance_turn(1)
             return True
         

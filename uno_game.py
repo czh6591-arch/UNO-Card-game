@@ -147,8 +147,6 @@ class UnoGame:
         self.selected_card = None
         self.bombs = []
         self.game_started = False
-        self.waiting_for_color = False
-        self.wild_card_to_play = None
         
     def create_deck(self):
         deck = []
@@ -229,16 +227,9 @@ class UnoGame:
         return False
     
     def play_card(self, player, card):
-        if card.is_wild:
-            self.waiting_for_color = True
-            self.wild_card_to_play = card
-            return False
-        
         return self.execute_play_card(player, card)
     
-    def execute_play_card(self, player, card, chosen_color=None):
-        if card.is_wild and chosen_color:
-            card.color = chosen_color
+    def execute_play_card(self, player, card):
         
         player.hand.remove(card)
         self.discard_pile.append(card)
@@ -403,6 +394,18 @@ class UnoGame:
                     text_rect = text_surface.get_rect(center=(CARD_WIDTH // 2, CARD_HEIGHT // 2))
                     card_surface.blit(text_surface, text_rect)
                     
+                    if card.color in COLOR_NAMES:
+                        color_text = COLOR_NAMES[card.color]
+                        color_surface = self.font.render(color_text, True, text_color)
+                        color_rect = color_surface.get_rect(center=(CARD_WIDTH // 2, CARD_HEIGHT - 20))
+                        card_surface.blit(color_surface, color_rect)
+                    
+                    if card.is_wild:
+                        wild_text = '万能'
+                        wild_surface = self.font.render(wild_text, True, (255, 255, 255))
+                        wild_rect = wild_surface.get_rect(center=(CARD_WIDTH // 2, 20))
+                        card_surface.blit(wild_surface, wild_rect)
+                    
                     rotated = pygame.transform.rotate(card_surface, 90 if player.position == 'left' else -90)
                     self.screen.blit(rotated, (x, y))
                     
@@ -427,50 +430,6 @@ class UnoGame:
         elif player.position == 'right':
             name_rect = name_surface.get_rect(topright=(SCREEN_WIDTH - 30, 50))
             self.screen.blit(name_surface, name_rect)
-    
-    def draw_color_selector(self):
-        if not self.waiting_for_color:
-            return
-        
-        selector_x = SCREEN_WIDTH // 2 - 150
-        selector_y = SCREEN_HEIGHT // 2 - 50
-        
-        pygame.draw.rect(self.screen, DARK_GRAY, (selector_x - 20, selector_y - 20, 340, 140), border_radius=10)
-        pygame.draw.rect(self.screen, GRAY, (selector_x - 15, selector_y - 15, 330, 130), border_radius=8)
-        
-        title = self.font.render("请选择颜色：", True, WHITE)
-        title_rect = title.get_rect(center=(SCREEN_WIDTH // 2, selector_y - 30))
-        self.screen.blit(title, title_rect)
-        
-        self.color_buttons = []
-        for i, (color_name, color_value) in enumerate(COLORS.items()):
-            btn_x = selector_x + i * 80
-            btn_y = selector_y
-            self.color_buttons.append({
-                'rect': pygame.Rect(btn_x, btn_y, 70, 70),
-                'color': color_name,
-                'value': color_value
-            })
-            pygame.draw.rect(self.screen, color_value, (btn_x, btn_y, 70, 70), border_radius=10)
-            pygame.draw.rect(self.screen, WHITE, (btn_x+2, btn_y+2, 66, 66), 2, border_radius=8)
-            
-            text = self.font.render(COLOR_NAMES[color_name], True, BLACK)
-            text_rect = text.get_rect(center=(btn_x + 35, btn_y + 35))
-            self.screen.blit(text, text_rect)
-    
-    def handle_color_selection(self, mouse_pos):
-        if not self.waiting_for_color:
-            return False
-        
-        for btn in self.color_buttons:
-            if btn['rect'].collidepoint(mouse_pos):
-                player = self.players[self.current_player_index]
-                self.execute_play_card(player, self.wild_card_to_play, btn['color'])
-                self.waiting_for_color = False
-                self.wild_card_to_play = None
-                self.selected_card = None
-                return True
-        return False
     
     def draw_ui(self):
         self.screen.fill((30, 30, 40))
@@ -561,7 +520,6 @@ class UnoGame:
         play_text_rect = play_text.get_rect(center=self.play_button.center)
         self.screen.blit(play_text, play_text_rect)
         
-        self.draw_color_selector()
     
     def draw_start_screen(self):
         self.screen.fill((30, 30, 40))
@@ -647,10 +605,6 @@ class UnoGame:
             pygame.quit()
             sys.exit()
         
-        if self.waiting_for_color:
-            if self.handle_color_selection(mouse_pos):
-                return
-        
         current_player = self.players[self.current_player_index]
         
         hand_positions = self.get_player_hand_position(current_player)
@@ -682,7 +636,7 @@ class UnoGame:
             return
     
     def handle_keyboard(self, event):
-        if not self.game_started or self.game_over or self.waiting_for_color:
+        if not self.game_started or self.game_over:
             return
         
         current_player = self.players[self.current_player_index]

@@ -406,22 +406,16 @@ class UnoGame:
     def draw_player_hand(self, player, is_current=False):
         positions = self.get_player_hand_position(player)
         is_bottom_player = player.position == 'bottom'
+        current_index = self.players.index(player)
+        is_current_player_turn = (current_index == self.current_player_index)
         
         for i, (card, pos) in enumerate(zip(player.hand, positions)):
             x, y = pos
             
             if player.position in ['left', 'right']:
-                if is_bottom_player or not is_current:
+                if not is_current_player_turn:
                     pygame.draw.rect(self.screen, DARK_GRAY, (x, y, CARD_HEIGHT, CARD_WIDTH), border_radius=8)
                     pygame.draw.rect(self.screen, GRAY, (x+2, y+2, CARD_HEIGHT-4, CARD_WIDTH-4), border_radius=6)
-                    
-                    name_text = f"{player.name} ({len(player.hand)}张)"
-                    name_surface = self.font.render(name_text, True, WHITE)
-                    if player.position == 'left':
-                        name_rect = name_surface.get_rect(topleft=(x, y - 30))
-                    else:
-                        name_rect = name_surface.get_rect(topleft=(x, y - 30))
-                    self.screen.blit(name_surface, name_rect)
                 else:
                     card_surface = pygame.Surface((CARD_WIDTH, CARD_HEIGHT), pygame.SRCALPHA)
                     color = COLORS.get(card.color, GRAY) if not card.is_wild else GRAY
@@ -440,21 +434,26 @@ class UnoGame:
                     rotated = pygame.transform.rotate(card_surface, 90 if player.position == 'left' else -90)
                     self.screen.blit(rotated, (x, y))
                     
-                    name_text = f"{player.name} ({len(player.hand)}张)"
-                    name_surface = self.font.render(name_text, True, WHITE)
-                    name_rect = name_surface.get_rect(topleft=(x, y - 30))
-                    self.screen.blit(name_surface, name_rect)
+                    if is_current and i == self.selected_card:
+                        pygame.draw.rect(self.screen, (255, 215, 0), (x-3, y-3, CARD_HEIGHT+6, CARD_WIDTH+6), 3, border_radius=10)
             else:
-                face_up = is_bottom_player
+                face_up = True
                 self.draw_card_rect(x, y, card, face_up=face_up)
                 
                 if is_current and i == self.selected_card:
                     pygame.draw.rect(self.screen, (255, 215, 0), (x-3, y-3, CARD_WIDTH+6, CARD_HEIGHT+6), 3, border_radius=10)
         
+        name_text = f"{player.name} ({len(player.hand)}张)"
+        name_surface = self.font.render(name_text, True, WHITE)
+        
         if player.position == 'bottom':
-            name_text = f"{player.name} ({len(player.hand)}张)"
-            name_surface = self.font.render(name_text, True, WHITE)
             name_rect = name_surface.get_rect(center=(SCREEN_WIDTH // 2, SCREEN_HEIGHT - 20))
+            self.screen.blit(name_surface, name_rect)
+        elif player.position == 'left':
+            name_rect = name_surface.get_rect(topleft=(30, 50))
+            self.screen.blit(name_surface, name_rect)
+        elif player.position == 'right':
+            name_rect = name_surface.get_rect(topright=(SCREEN_WIDTH - 30, 50))
             self.screen.blit(name_surface, name_rect)
     
     def draw_color_selector(self):
@@ -682,20 +681,24 @@ class UnoGame:
         
         current_player = self.players[self.current_player_index]
         
-        if current_player.position == 'bottom':
-            hand_positions = self.get_player_hand_position(current_player)
-            for i, pos in enumerate(hand_positions):
-                card_rect = pygame.Rect(pos[0], pos[1], CARD_WIDTH, CARD_HEIGHT)
-                if card_rect.collidepoint(mouse_pos):
-                    self.selected_card = i
-                    return
+        hand_positions = self.get_player_hand_position(current_player)
+        for i, pos in enumerate(hand_positions):
+            x, y = pos
+            if current_player.position in ['left', 'right']:
+                card_rect = pygame.Rect(x, y, CARD_HEIGHT, CARD_WIDTH)
+            else:
+                card_rect = pygame.Rect(x, y, CARD_WIDTH, CARD_HEIGHT)
+            
+            if card_rect.collidepoint(mouse_pos):
+                self.selected_card = i
+                return
         
         if self.draw_button.collidepoint(mouse_pos):
             self.handle_draw()
             return
         
         if self.play_button.collidepoint(mouse_pos):
-            if self.selected_card is not None and current_player.position == 'bottom':
+            if self.selected_card is not None:
                 card = current_player.hand[self.selected_card]
                 is_forbidden = self.forbid_target == self.current_player_index
                 
@@ -725,7 +728,7 @@ class UnoGame:
                 self.selected_card = (self.selected_card + 1) % len(current_player.hand)
         
         elif event.key == pygame.K_RETURN or event.key == pygame.K_SPACE:
-            if self.selected_card is not None and current_player.position == 'bottom':
+            if self.selected_card is not None:
                 card = current_player.hand[self.selected_card]
                 is_forbidden = self.forbid_target == self.current_player_index
                 

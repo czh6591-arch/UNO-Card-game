@@ -226,11 +226,10 @@ class UnoGame:
         return False
     
     def play_card(self, player, card):
-        if card.is_wild and card.card_type not in ['skip']:
-            if card.card_type != 'shovel' or self.shovel_count == 0:
-                self.waiting_for_color = True
-                self.wild_card_to_play = card
-                return False
+        if card.is_wild:
+            self.waiting_for_color = True
+            self.wild_card_to_play = card
+            return False
         
         return self.execute_play_card(player, card)
     
@@ -272,13 +271,12 @@ class UnoGame:
                 self.shovel_count = 0
                 self.advance_turn(2)
                 return True
-            elif self.forbid_target is not None:
-                original_target = self.forbid_target
+            elif self.forbid_target == self.current_player_index:
+                original_forbid_target = self.forbid_target
                 self.forbid_target = self.get_next_player(2)
-                if self.forbid_target == original_target:
-                    self.advance_turn(1)
-                else:
-                    self.advance_turn(1)
+                if self.forbid_target == original_forbid_target:
+                    self.forbid_target = None
+                self.advance_turn(2)
                 return True
             else:
                 self.advance_turn(2)
